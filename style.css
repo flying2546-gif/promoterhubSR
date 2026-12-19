@@ -1,57 +1,39 @@
-body {
-  font-family: 'Noto Sans Thai', sans-serif;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+* { font-family: 'Prompt', sans-serif; }
 
 .nav-btn {
-  color: #475569;
-  transition: background-color 0.2s, color 0.2s;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #cbd5e1;
+  transition: all 0.2s;
 }
-
-.nav-btn:hover {
-  background-color: #f1f5f9;
-  color: #0f172a;
-}
-
-.nav-btn.active {
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  font-weight: 600;
-}
+.nav-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+.nav-btn.active { color: #38bdf8; background: rgba(56,189,248,0.14); font-weight: 600; }
 
 .cat-btn {
-  padding: 0.45rem 1rem;
+  padding: 0.35rem 0.85rem;
   border-radius: 9999px;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #334155;
-  transition: all 0.15s;
+  font-size: 0.78rem;
+  font-weight: 500;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  transition: all 0.2s;
 }
+.cat-btn:hover { border-color: #38bdf8; color: #0284c7; }
+.cat-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
 
-.cat-btn.active {
-  background: #2563eb;
-  color: #ffffff;
-  border-color: #2563eb;
-  font-weight: 600;
+.banner-blue { background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 60%, #0ea5e9 100%); }
+.banner-gaming { background: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 60%, #ec4899 100%); }
+.banner-emerald { background: linear-gradient(135deg, #064e3b 0%, #059669 60%, #10b981 100%); }
+
+.pkg-card {
+  transition: all 0.2s ease;
+  cursor: pointer;
 }
-
-.banner-blue {
-  background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 55%, #0f172a 100%);
-}
-
-.banner-gaming {
-  background: linear-gradient(135deg, #b91c1c 0%, #450a0a 55%, #09090b 100%);
-}
-
-.banner-emerald {
-  background: linear-gradient(135deg, #047857 0%, #0f766e 55%, #0f172a 100%);
+.pkg-card.selected {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+  background: #eff6ff;
 }
