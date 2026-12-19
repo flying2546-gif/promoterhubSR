@@ -63,6 +63,10 @@ html {
   background: linear-gradient(135deg, #064e3b 0%, #059669 65%, #10b981 100%);
 }
 
+.group-card {
+  transition: all 0.2s ease;
+}
+
 .group-card.active {
   border-color: #2563eb !important;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
