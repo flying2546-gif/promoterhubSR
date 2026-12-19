@@ -10,6 +10,7 @@ import {
   getFirestore,
   collection,
   doc,
+  getDoc,
   setDoc,
   addDoc,
   updateDoc,
@@ -49,16 +50,26 @@ const defaultPackages = [
   { id: 'homepage', name: 'แพ็กเกจหน้าแรก', price: 400, days: 30, badge: 'แนะนำ', active: true }
 ];
 
+const defaultPayment = {
+  easyDonateUrl: 'https://ezdn.app/balloon56',
+  promoFreeEnabled: true
+};
+
 let currentUser = null;
+let advertiserProfile = null;
 let mainGroup = 'All'; // All | Games | General Ads | Trending
 let currentCategory = 'ทั้งหมด';
 let adminFilterStatus = 'All';
 let uploadedImageData = '';
+let currentPaymentRefCode = '';
 let publicCampaigns = [];
+let myCampaigns = [];
 let adminCampaigns = [];
 let packages = [...defaultPackages];
+let currentPayment = { ...defaultPayment };
 let slideIdx = 0;
-let unsubAdmin = null;
+let unsubMyCampaigns = null;
+let unsubAdminCampaigns = null;
 
 const isAdmin = (u) => !!u && (u.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
@@ -81,6 +92,14 @@ function formatDateTH(ts) {
   const d = ts.toDate ? ts.toDate() : new Date(ts);
   if (Number.isNaN(d.getTime())) return '-';
   return d.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function getExpiresMs(ts) {
+  if (!ts) return 0;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (ts.seconds) return ts.seconds * 1000;
+  const d = new Date(ts);
+  return Number.isNaN(d.getTime()) ? 0 : d.getTime();
 }
 
 // --- Banner Slider ---
@@ -149,27 +168,66 @@ window.logoutUser = async () => {
   showToast('ออกจากระบบแล้ว');
 };
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   currentUser = user;
-  if (unsubAdmin) {
-    unsubAdmin();
-    unsubAdmin = null;
+  advertiserProfile = null;
+  if (unsubMyCampaigns) {
+    unsubMyCampaigns();
+    unsubMyCampaigns = null;
   }
+  if (unsubAdminCampaigns) {
+    unsubAdminCampaigns();
+    unsubAdminCampaigns = null;
+  }
+  myCampaigns = [];
+  adminCampaigns = [];
+
   const badge = document.getElementById('roleBadge');
   const btn = document.getElementById('headerAuthBtn');
+
   if (!user) {
     badge.textContent = 'ผู้เยี่ยมชม';
     btn.textContent = 'เข้าสู่ระบบ';
     btn.onclick = window.openAuthModal;
   } else {
-    badge.textContent = isAdmin(user) ? 'Admin' : 'สมาชิก';
     btn.textContent = 'ออกจากระบบ';
     btn.onclick = window.logoutUser;
+
+    try {
+      const snap = await getDoc(doc(db, 'advertiserProfiles', user.uid));
+      if (snap.exists()) advertiserProfile = snap.data();
+    } catch (_) {}
+
+    badge.textContent = isAdmin(user) ? 'Admin' : (advertiserProfile ? 'ผู้ลงโฆษณา' : 'สมาชิก');
+
+    unsubMyCampaigns = onSnapshot(
+      query(collection(db, 'campaigns'), where('ownerUid', '==', user.uid), orderBy('createdAt', 'desc')),
+      (s) => {
+        myCampaigns = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderAdvertiserDashboard();
+      },
+      () => {}
+    );
   }
+
+  renderAdvertiserTab();
   syncAdminGate();
 });
 
-// --- Packages (settings/packages) ---
+// --- Settings: Payment & Packages ---
+onSnapshot(
+  doc(db, 'settings', 'payment'),
+  (snap) => {
+    currentPayment = snap.exists() ? { ...defaultPayment, ...snap.data() } : { ...defaultPayment };
+    if (isAdmin(currentUser)) loadPaymentForm();
+    renderPackagesUI();
+  },
+  () => {
+    currentPayment = { ...defaultPayment };
+    renderPackagesUI();
+  }
+);
+
 onSnapshot(
   doc(db, 'settings', 'packages'),
   (snap) => {
@@ -184,10 +242,37 @@ onSnapshot(
   }
 );
 
+function loadPaymentForm() {
+  const urlEl = document.getElementById('inputEasyDonateUrl');
+  const freeEl = document.getElementById('inputPromoFreeEnabled');
+  if (urlEl) urlEl.value = currentPayment.easyDonateUrl || defaultPayment.easyDonateUrl;
+  if (freeEl) freeEl.checked = !!currentPayment.promoFreeEnabled;
+}
+
+window.savePaymentSettings = async (e) => {
+  e.preventDefault();
+  if (!isAdmin(currentUser)) return showToast('เฉพาะแอดมินเท่านั้น');
+  await setDoc(doc(db, 'settings', 'payment'), {
+    easyDonateUrl: document.getElementById('inputEasyDonateUrl').value.trim() || defaultPayment.easyDonateUrl,
+    promoFreeEnabled: document.getElementById('inputPromoFreeEnabled').checked
+  }, { merge: true });
+  showToast('บันทึกการตั้งค่าการชำระเงินแล้ว');
+};
+
+function getActivePackages() {
+  return packages.filter((p) => p.active && (p.price > 0 || currentPayment.promoFreeEnabled));
+}
+
+function getSelectedPackage() {
+  const active = getActivePackages();
+  const sel = document.getElementById('adPackageSelect');
+  return active.find((p) => p.id === sel?.value) || active[0] || defaultPackages[0];
+}
+
 function renderPackagesUI() {
   const sel = document.getElementById('adPackageSelect');
   if (sel) {
-    const active = packages.filter((p) => p.active);
+    const active = getActivePackages();
     const prev = sel.value;
     sel.innerHTML = active.map((p) =>
       `<option value="${p.id}">${p.name} — ${p.price === 0 ? 'ฟรี' : `${p.price} บาท`} / ${p.days} วัน</option>`
@@ -218,15 +303,67 @@ function renderPackagesUI() {
 }
 
 window.updatePricePreview = () => {
-  const sel = document.getElementById('adPackageSelect');
   const badge = document.getElementById('calcPriceBadge');
-  if (!sel || !badge) return;
-  const p = packages.find((x) => x.id === sel.value) || packages[0];
-  if (p) {
-    badge.textContent = p.price === 0 ? `ฟรี (${p.days} วัน)` : `${p.price} บาท / ${p.days} วัน`;
-  }
+  const proof = document.getElementById('paymentProofFields');
+  if (!badge) return;
+  const p = getSelectedPackage();
+  const isFree = p.price === 0 && currentPayment.promoFreeEnabled;
+  badge.textContent = isFree ? `ฟรี (${p.days} วัน)` : `${p.price} บาท / ${p.days} วัน`;
+  if (proof) proof.classList.toggle('hidden', isFree);
+  window.updateEasyDonateNotePreview();
 };
 
+// --- EasyDonate Note & Ref ---
+function getOrCreateRefCode() {
+  if (!currentPaymentRefCode) {
+    currentPaymentRefCode = `PH-${Math.floor(100000 + Math.random() * 900000)}`;
+  }
+  return currentPaymentRefCode;
+}
+
+function buildEasyDonateNote() {
+  const pkg = getSelectedPackage();
+  const title = (document.getElementById('adTitle')?.value || '').trim() || 'โฆษณา';
+  return `${getOrCreateRefCode()} | ${pkg.name} ${pkg.price}บ. | ${title}`;
+}
+
+window.updateEasyDonateNotePreview = () => {
+  const preview = document.getElementById('easyDonateNotePreview');
+  const refInput = document.getElementById('paymentRef');
+  const pkg = getSelectedPackage();
+  const isFree = pkg.price === 0 && currentPayment.promoFreeEnabled;
+  if (preview) preview.textContent = buildEasyDonateNote();
+  if (refInput && !isFree && !refInput.value.trim()) refInput.value = getOrCreateRefCode();
+};
+
+window.copyEasyDonateNote = async () => {
+  const note = buildEasyDonateNote();
+  try {
+    await navigator.clipboard.writeText(note);
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = note;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  const refInput = document.getElementById('paymentRef');
+  if (refInput) refInput.value = getOrCreateRefCode();
+  showToast(`คัดลอก ${getOrCreateRefCode()} แล้ว`);
+};
+
+window.openEasyDonate = async () => {
+  const pkg = getSelectedPackage();
+  if (pkg.price === 0 && currentPayment.promoFreeEnabled) {
+    return showToast('แพ็กเกจนี้ฟรี ไม่ต้องชำระเงินครับ');
+  }
+  await window.copyEasyDonateNote();
+  window.open(currentPayment.easyDonateUrl || defaultPayment.easyDonateUrl, '_blank', 'noopener,noreferrer');
+  showToast(`เปิด EasyDonate แล้ว (ยอด ${pkg.price} บาท)`);
+};
+
+// --- Admin Package CRUD ---
 window.openPackageEditor = (id = '') => {
   const pkg = id ? packages.find((p) => p.id === id) : null;
   document.getElementById('pkgEditId').value = pkg ? pkg.id : '';
@@ -312,13 +449,18 @@ window.setCategory = (c) => {
 
 window.renderCampaigns = () => {
   const kw = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  const nowMs = Date.now();
+
   let list = publicCampaigns.filter((i) => {
+    const expMs = getExpiresMs(i.expiresAt);
+    if (expMs && expMs < nowMs) return false;
     const matchKw = (i.title || '').toLowerCase().includes(kw) || (i.desc || '').toLowerCase().includes(kw);
     if (mainGroup === 'Games') return i.category === 'เกม' && matchKw;
     if (mainGroup === 'General Ads') return i.category !== 'เกม' && matchKw;
     if (currentCategory !== 'ทั้งหมด') return i.category === currentCategory && matchKw;
     return matchKw;
   });
+
   if (mainGroup === 'Trending') {
     list = [...list].sort((a, b) => (b.clicks || 0) - (a.clicks || 0));
   }
@@ -385,6 +527,79 @@ window.openCampaign = async (id, link) => {
   if (link) window.open(link, '_blank', 'noopener,noreferrer');
 };
 
+// --- Advertiser Dashboard & Onboarding ---
+window.goToAdvertiserFlow = () => {
+  if (!currentUser) return window.openAuthModal();
+  window.switchTab('advertiser');
+};
+
+function renderAdvertiserTab() {
+  document.getElementById('advNeedLogin')?.classList.toggle('hidden', !!currentUser);
+  document.getElementById('advOnboardingFormCard')?.classList.toggle('hidden', !currentUser || !!advertiserProfile);
+  document.getElementById('advDashboard')?.classList.toggle('hidden', !currentUser || !advertiserProfile);
+  if (currentUser && advertiserProfile) {
+    document.getElementById('advWelcomeTitle').textContent = `สวัสดี, ${advertiserProfile.name}`;
+    document.getElementById('advProfileMeta').textContent = `${currentUser.email} • ${advertiserProfile.contact}`;
+    renderAdvertiserDashboard();
+  }
+}
+
+window.handleAdvertiserOnboarding = async (e) => {
+  e.preventDefault();
+  if (!currentUser) return window.openAuthModal();
+  const profile = {
+    uid: currentUser.uid,
+    email: currentUser.email,
+    role: 'advertiser',
+    name: document.getElementById('onboardName').value.trim(),
+    contact: document.getElementById('onboardContact').value.trim(),
+    createdAt: serverTimestamp()
+  };
+  await setDoc(doc(db, 'advertiserProfiles', currentUser.uid), profile, { merge: true });
+  advertiserProfile = profile;
+  renderAdvertiserTab();
+  showToast('เปิดใช้งานแดชบอร์ดผู้ลงโฆษณาแล้ว');
+};
+
+function renderAdvertiserDashboard() {
+  const totalEl = document.getElementById('advStatTotal');
+  if (!totalEl) return;
+  totalEl.textContent = myCampaigns.length;
+  document.getElementById('advStatActive').textContent = myCampaigns.filter((x) => x.status === 'Active').length;
+  document.getElementById('advStatClicks').textContent = myCampaigns.reduce((s, x) => s + (x.clicks || 0), 0);
+
+  const box = document.getElementById('advCampaignList');
+  if (!box) return;
+  if (!myCampaigns.length) {
+    box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400">ยังไม่มีโฆษณาของคุณ</div>`;
+    return;
+  }
+
+  box.innerHTML = myCampaigns.map((item) => `
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row gap-3 justify-between items-start sm:items-center">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${item.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : item.status === 'Pending' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600'}">${item.status}</span>
+          <span class="text-xs text-slate-500">${item.category} • คลิก ${item.clicks || 0}</span>
+          <span class="text-xs text-blue-700 font-semibold">${item.packageName || '-'}</span>
+        </div>
+        <h4 class="font-bold">${item.title}</h4>
+        <p class="text-xs text-slate-500">${item.desc}</p>
+        <p class="text-[11px] text-slate-400 mt-1">
+          ${item.paymentRef ? `Ref: ${item.paymentRef} • ` : ''}
+          ${item.expiresAt ? `หมดอายุ: ${formatDateTH(item.expiresAt)}` : `ระยะเวลา: ${item.durationDays || 30} วันหลังอนุมัติ`}
+        </p>
+      </div>
+      ${item.status === 'Inactive' ? `<button onclick="resubmitCampaign('${item.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">ส่งขออนุมัติใหม่</button>` : ''}
+    </div>
+  `).join('');
+}
+
+window.resubmitCampaign = async (id) => {
+  await updateDoc(doc(db, 'campaigns', id), { status: 'Pending' });
+  showToast('ส่งคำขออนุมัติใหม่แล้ว');
+};
+
 // --- Submit Form ---
 window.updateCharCount = () => {
   const el = document.getElementById('adDesc');
@@ -425,7 +640,10 @@ window.handleAdSubmit = async (e) => {
     showToast('กรุณาเข้าสู่ระบบก่อนส่งข้อมูลครับ');
     return window.openAuthModal();
   }
-  const pkg = packages.find((p) => p.id === document.getElementById('adPackageSelect').value) || packages[0];
+  const pkg = getSelectedPackage();
+  const isFree = pkg.price === 0 && currentPayment.promoFreeEnabled;
+  const refCode = isFree ? '' : (document.getElementById('paymentRef')?.value.trim() || getOrCreateRefCode());
+
   await addDoc(collection(db, 'campaigns'), {
     ownerUid: currentUser.uid,
     contactName: document.getElementById('contactName').value.trim(),
@@ -440,19 +658,23 @@ window.handleAdSubmit = async (e) => {
     packageName: pkg?.name || 'โปรโมชั่นเปิดใหม่',
     durationDays: pkg?.days || 30,
     price: pkg?.price || 0,
+    paymentRef: refCode,
+    paymentStatus: isFree ? 'Free_Promo' : 'Pending_Verify',
     acceptedTerms: true,
     acceptedLegal: true,
     status: 'Pending',
     clicks: 0,
     createdAt: serverTimestamp()
   });
+
   e.target.reset();
   uploadedImageData = '';
+  currentPaymentRefCode = '';
   document.getElementById('imagePreview').classList.add('hidden');
   window.updateCharCount();
   window.updatePricePreview();
   showToast('ส่งข้อมูลลงโฆษณาเรียบร้อย รอทีมงานตรวจสอบ 1-3 วันทำการ');
-  window.switchTab('home');
+  window.switchTab('advertiser');
 };
 
 // --- Admin Panel ---
@@ -462,9 +684,10 @@ function syncAdminGate() {
   document.getElementById('adminPanel').classList.toggle('hidden', !allowed);
   if (allowed) {
     document.getElementById('adminCurrentEmail').textContent = currentUser.email;
+    loadPaymentForm();
     renderPackagesUI();
-    if (!unsubAdmin) {
-      unsubAdmin = onSnapshot(query(collection(db, 'campaigns'), orderBy('createdAt', 'desc')), (s) => {
+    if (!unsubAdminCampaigns) {
+      unsubAdminCampaigns = onSnapshot(query(collection(db, 'campaigns'), orderBy('createdAt', 'desc')), (s) => {
         adminCampaigns = s.docs.map((d) => ({ id: d.id, ...d.data() }));
         window.renderAdmin();
       });
@@ -500,7 +723,15 @@ window.renderAdmin = () => {
     `<button onclick="setAdminFilter('${k}')" class="cat-btn ${adminFilterStatus === k ? 'active' : ''}">${lbl}</button>`
   ).join('');
 
-  const filtered = list.filter((x) => adminFilterStatus === 'All' || x.status === adminFilterStatus);
+  const refKw = (document.getElementById('adminRefSearch')?.value || '').trim().toLowerCase();
+  const filtered = list.filter((x) =>
+    (adminFilterStatus === 'All' || x.status === adminFilterStatus) &&
+    (!refKw ||
+      (x.paymentRef || '').toLowerCase().includes(refKw) ||
+      (x.title || '').toLowerCase().includes(refKw) ||
+      (x.contactEmail || '').toLowerCase().includes(refKw))
+  );
+
   document.getElementById('adminList').innerHTML = filtered.length ? filtered.map((i) => `
     <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col gap-3 shadow-sm">
       <div class="flex gap-3 items-start">
@@ -514,7 +745,10 @@ window.renderAdmin = () => {
           <h4 class="font-bold truncate">${i.title}</h4>
           <p class="text-xs text-slate-600">${i.desc}</p>
           <p class="text-xs text-slate-400 mt-1">ผู้ติดต่อ: ${i.contactName || '-'} (${i.contactEmail || '-'}) • ${i.contactOther || '-'}</p>
-          ${i.expiresAt ? `<p class="text-[11px] text-emerald-700 mt-0.5">หมดอายุ: ${formatDateTH(i.expiresAt)}</p>` : ''}
+          <p class="text-xs font-medium text-blue-700 mt-1">
+            ยอด: ${i.price ? `${i.price} บาท` : 'ฟรี'} • ชำระ: ${i.paymentStatus || '-'} ${i.paymentRef ? `• Ref: ${i.paymentRef}` : ''}
+            ${i.expiresAt ? ` • หมดอายุ: ${formatDateTH(i.expiresAt)}` : ''}
+          </p>
         </div>
       </div>
       <div class="flex flex-wrap gap-2 justify-end border-t border-slate-100 pt-3">
@@ -582,6 +816,7 @@ window.saveAdminAd = async (e) => {
 window.setCampaignStatus = async (id, status, days = 30) => {
   const payload = { status };
   if (status === 'Active') {
+    payload.paymentStatus = 'Paid';
     const exp = new Date();
     exp.setDate(exp.getDate() + Number(days || 30));
     payload.expiresAt = Timestamp.fromDate(exp);
@@ -601,6 +836,7 @@ window.switchTab = (tab) => {
   document.querySelectorAll('.tab-content').forEach((el) => el.classList.add('hidden'));
   document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'advertiser') renderAdvertiserTab();
   if (tab === 'admin') syncAdminGate();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
