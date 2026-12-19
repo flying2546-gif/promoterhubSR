@@ -23,6 +23,10 @@ import {
   serverTimestamp,
   Timestamp
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+import {
+  getFunctions,
+  httpsCallable
+} from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-functions.js';
 
 const ADMIN_EMAIL = 'flying2546@gmail.com';
 const CATEGORIES = ['ทั้งหมด', 'เกม', 'นิยาย', 'สินค้า', 'บริการ', 'เว็บไซต์/แอปพลิเคชัน', 'อื่นๆ'];
@@ -41,6 +45,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const functionsClient = getFunctions(app, 'asia-southeast1');
+const verifyEasyDonateCallable = httpsCallable(functionsClient, 'verifyEasyDonatePayment');
 
 const defaultPackages = [
   { id: 'promo', name: 'โปรโมชั่นเปิดใหม่', price: 0, days: 30, badge: 'ฟรี', active: true },
@@ -84,7 +90,7 @@ function showToast(msg) {
   window._t = setTimeout(() => {
     t.classList.add('hidden');
     t.classList.remove('flex');
-  }, 2400);
+  }, 2600);
 }
 
 function formatDateTH(ts) {
@@ -100,6 +106,19 @@ function getExpiresMs(ts) {
   if (ts.seconds) return ts.seconds * 1000;
   const d = new Date(ts);
   return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+}
+
+async function copyTextFallback(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch (_) {}
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
 }
 
 // --- Banner Slider ---
@@ -168,6 +187,17 @@ window.logoutUser = async () => {
   showToast('ออกจากระบบแล้ว');
 };
 
+function syncSettingsAccountInfo() {
+  const el = document.getElementById('settingsAccountInfo');
+  if (!el) return;
+  if (!currentUser) {
+    el.textContent = 'ผู้เยี่ยมชม (ยังไม่ได้เข้าสู่ระบบ)';
+    return;
+  }
+  const roleLabel = isAdmin(currentUser) ? 'Admin' : (advertiserProfile ? 'ผู้ลงโฆษณา' : 'สมาชิก');
+  el.textContent = `${currentUser.email} • บทบาท: ${roleLabel}`;
+}
+
 onAuthStateChanged(auth, async (user) => {
   currentUser = user;
   advertiserProfile = null;
@@ -184,6 +214,7 @@ onAuthStateChanged(auth, async (user) => {
 
   const badge = document.getElementById('roleBadge');
   const btn = document.getElementById('headerAuthBtn');
+  const emailInput = document.getElementById('contactEmail');
 
   if (!user) {
     badge.textContent = 'ผู้เยี่ยมชม';
@@ -192,6 +223,9 @@ onAuthStateChanged(auth, async (user) => {
   } else {
     btn.textContent = 'ออกจากระบบ';
     btn.onclick = window.logoutUser;
+    if (emailInput && !emailInput.value.trim()) {
+      emailInput.value = user.email || '';
+    }
 
     try {
       const snap = await getDoc(doc(db, 'advertiserProfiles', user.uid));
@@ -210,6 +244,8 @@ onAuthStateChanged(auth, async (user) => {
     );
   }
 
+  window.updateEasyDonateNotePreview();
+  syncSettingsAccountInfo();
   renderAdvertiserTab();
   syncAdminGate();
 });
@@ -313,7 +349,7 @@ window.updatePricePreview = () => {
   window.updateEasyDonateNotePreview();
 };
 
-// --- EasyDonate Note & Ref ---
+// --- EasyDonate Note, Ref & Quick Copy ---
 function getOrCreateRefCode() {
   if (!currentPaymentRefCode) {
     currentPaymentRefCode = `PH-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -321,10 +357,15 @@ function getOrCreateRefCode() {
   return currentPaymentRefCode;
 }
 
+function getTitleAndEmail() {
+  const title = (document.getElementById('adTitle')?.value || '').trim() || 'โฆษณา';
+  const email = (document.getElementById('contactEmail')?.value || currentUser?.email || '').trim() || '-';
+  return `${title} | ${email}`;
+}
+
 function buildEasyDonateNote() {
   const pkg = getSelectedPackage();
-  const title = (document.getElementById('adTitle')?.value || '').trim() || 'โฆษณา';
-  return `${getOrCreateRefCode()} | ${pkg.name} ${pkg.price}บ. | ${title}`;
+  return `${getOrCreateRefCode()} | ${getTitleAndEmail()} | ${pkg.name} ${pkg.price}บ.`;
 }
 
 window.updateEasyDonateNotePreview = () => {
@@ -332,25 +373,31 @@ window.updateEasyDonateNotePreview = () => {
   const refInput = document.getElementById('paymentRef');
   const pkg = getSelectedPackage();
   const isFree = pkg.price === 0 && currentPayment.promoFreeEnabled;
+  const ref = getOrCreateRefCode();
   if (preview) preview.textContent = buildEasyDonateNote();
-  if (refInput && !isFree && !refInput.value.trim()) refInput.value = getOrCreateRefCode();
+  if (refInput && !isFree) refInput.value = ref;
+};
+
+window.copyRefOnly = async () => {
+  const ref = getOrCreateRefCode();
+  const refInput = document.getElementById('paymentRef');
+  if (refInput) refInput.value = ref;
+  await copyTextFallback(ref);
+  showToast(`คัดลอกเลขอ้างอิง ${ref} แล้ว`);
+};
+
+window.copyTitleAndEmail = async () => {
+  const info = getTitleAndEmail();
+  await copyTextFallback(info);
+  showToast('คัดลอกหัวข้อโฆษณา + อีเมลแล้ว');
 };
 
 window.copyEasyDonateNote = async () => {
   const note = buildEasyDonateNote();
-  try {
-    await navigator.clipboard.writeText(note);
-  } catch (_) {
-    const ta = document.createElement('textarea');
-    ta.value = note;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-  }
   const refInput = document.getElementById('paymentRef');
   if (refInput) refInput.value = getOrCreateRefCode();
-  showToast(`คัดลอก ${getOrCreateRefCode()} แล้ว`);
+  await copyTextFallback(note);
+  showToast('คัดลอกข้อความสำหรับโน้ต EasyDonate แล้ว');
 };
 
 window.openEasyDonate = async () => {
@@ -360,7 +407,7 @@ window.openEasyDonate = async () => {
   }
   await window.copyEasyDonateNote();
   window.open(currentPayment.easyDonateUrl || defaultPayment.easyDonateUrl, '_blank', 'noopener,noreferrer');
-  showToast(`เปิด EasyDonate แล้ว (ยอด ${pkg.price} บาท)`);
+  showToast(`คัดลอกแล้วและเปิด EasyDonate (ยอด ${pkg.price} บาท)`);
 };
 
 // --- Admin Package CRUD ---
@@ -539,7 +586,7 @@ function renderAdvertiserTab() {
   document.getElementById('advDashboard')?.classList.toggle('hidden', !currentUser || !advertiserProfile);
   if (currentUser && advertiserProfile) {
     document.getElementById('advWelcomeTitle').textContent = `สวัสดี, ${advertiserProfile.name}`;
-    document.getElementById('advProfileMeta').textContent = `${currentUser.email} • ${advertiserProfile.contact}`;
+    document.getElementById('advProfileMeta').textContent = `${currentUser.email} • ${advertiserProfile.contact} • ${advertiserProfile.businessType || '-'}`;
     renderAdvertiserDashboard();
   }
 }
@@ -553,10 +600,12 @@ window.handleAdvertiserOnboarding = async (e) => {
     role: 'advertiser',
     name: document.getElementById('onboardName').value.trim(),
     contact: document.getElementById('onboardContact').value.trim(),
+    businessType: document.getElementById('onboardType')?.value || 'ทั่วไป',
     createdAt: serverTimestamp()
   };
   await setDoc(doc(db, 'advertiserProfiles', currentUser.uid), profile, { merge: true });
   advertiserProfile = profile;
+  syncSettingsAccountInfo();
   renderAdvertiserTab();
   showToast('เปิดใช้งานแดชบอร์ดผู้ลงโฆษณาแล้ว');
 };
@@ -582,6 +631,7 @@ function renderAdvertiserDashboard() {
           <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${item.status === 'Active' ? 'bg-emerald-100 text-emerald-700' : item.status === 'Pending' ? 'bg-amber-100 text-amber-700' : 'bg-slate-200 text-slate-600'}">${item.status}</span>
           <span class="text-xs text-slate-500">${item.category} • คลิก ${item.clicks || 0}</span>
           <span class="text-xs text-blue-700 font-semibold">${item.packageName || '-'}</span>
+          <span class="text-xs font-mono text-slate-600">${item.paymentStatus || '-'}</span>
         </div>
         <h4 class="font-bold">${item.title}</h4>
         <p class="text-xs text-slate-500">${item.desc}</p>
@@ -590,10 +640,31 @@ function renderAdvertiserDashboard() {
           ${item.expiresAt ? `หมดอายุ: ${formatDateTH(item.expiresAt)}` : `ระยะเวลา: ${item.durationDays || 30} วันหลังอนุมัติ`}
         </p>
       </div>
-      ${item.status === 'Inactive' ? `<button onclick="resubmitCampaign('${item.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">ส่งขออนุมัติใหม่</button>` : ''}
+      <div class="flex flex-wrap gap-2">
+        ${item.price > 0 && item.paymentStatus !== 'Paid' && item.paymentRef
+          ? `<button onclick="verifyCampaignPaymentAuto('${item.id}', '${item.paymentRef}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">ตรวจชำระเงินอัตโนมัติ</button>`
+          : ''}
+        ${item.status === 'Inactive'
+          ? `<button onclick="resubmitCampaign('${item.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">ส่งขออนุมัติใหม่</button>`
+          : ''}
+      </div>
     </div>
   `).join('');
 }
+
+window.verifyCampaignPaymentAuto = async (campaignId, paymentRef) => {
+  try {
+    showToast('กำลังตรวจสอบยอดเงินกับ EasyDonate...');
+    const res = await verifyEasyDonateCallable({ campaignId, paymentRef });
+    if (res.data?.verified) {
+      showToast('ยืนยันการชำระเงินสำเร็จ โฆษณาเปิดแสดงผลแล้ว');
+    } else {
+      showToast(res.data?.message || 'ยังไม่พบรายการโอน กรุณารอสักครู่');
+    }
+  } catch (err) {
+    showToast(err?.message || 'ยังไม่ได้เปิดใช้งานระบบตรวจอัตโนมัติฝั่งเซิร์ฟเวอร์');
+  }
+};
 
 window.resubmitCampaign = async (id) => {
   await updateDoc(doc(db, 'campaigns', id), { status: 'Pending' });
@@ -673,7 +744,7 @@ window.handleAdSubmit = async (e) => {
   document.getElementById('imagePreview').classList.add('hidden');
   window.updateCharCount();
   window.updatePricePreview();
-  showToast('ส่งข้อมูลลงโฆษณาเรียบร้อย รอทีมงานตรวจสอบ 1-3 วันทำการ');
+  showToast('ส่งข้อมูลลงโฆษณาเรียบร้อย สามารถตรวจสถานะได้ที่แดชบอร์ดผู้ลงโฆษณา');
   window.switchTab('advertiser');
 };
 
@@ -837,6 +908,7 @@ window.switchTab = (tab) => {
   document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
   document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   if (tab === 'advertiser') renderAdvertiserTab();
+  if (tab === 'settings') syncSettingsAccountInfo();
   if (tab === 'admin') syncAdminGate();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
@@ -846,7 +918,7 @@ window.toggleMobileMenu = () => {
 };
 
 window.copyEmail = () => {
-  navigator.clipboard?.writeText(ADMIN_EMAIL);
+  copyTextFallback(ADMIN_EMAIL);
   showToast(`คัดลอก ${ADMIN_EMAIL} แล้ว`);
 };
 
