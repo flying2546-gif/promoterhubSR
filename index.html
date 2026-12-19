@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromoterHub - ศูนย์กลางรับลงโฆษณาและโปรโมท</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm shadow-xl border border-slate-700">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastText">เรียบร้อย</span>
+  </div>
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <a href="#home" onclick="switchTab('home')" class="flex items-center gap-2 font-bold text-lg sm:text-xl text-slate-900 shrink-0">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-sm shadow-sm">PH</span>
+        <span>Promoter<span class="text-blue-600">Hub</span></span>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-1 text-sm font-medium">
+        <button onclick="switchTab('home')" class="nav-btn px-3 py-2 rounded-xl" data-tab="home">หน้าแรก</button>
+        <button onclick="switchTab('advertiser')" class="nav-btn px-3 py-2 rounded-xl" data-tab="advertiser">แดชบอร์ดผู้ลงโฆษณา</button>
+        <button onclick="switchTab('pricing')" class="nav-btn px-3 py-2 rounded-xl" data-tab="pricing">เงื่อนไข & ค่าบริการ</button>
+        <button onclick="switchTab('steps')" class="nav-btn px-3 py-2 rounded-xl" data-tab="steps">ขั้นตอน</button>
+        <button onclick="switchTab('contact')" class="nav-btn px-3 py-2 rounded-xl" data-tab="contact">ติดต่อเรา</button>
+        <button onclick="switchTab('settings')" class="nav-btn px-3 py-2 rounded-xl" data-tab="settings">ตั้งค่า</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <span id="roleBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+          ผู้เยี่ยมชม
+        </span>
+        <button id="headerAuthBtn" onclick="openAuthModal()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white">
+          เข้าสู่ระบบ
+        </button>
+        <button onclick="toggleMobileMenu()" class="lg:hidden w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 flex items-center justify-center text-lg">
+          ☰
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileMenu" class="hidden lg:hidden bg-white border-t border-slate-200 px-4 py-3 space-y-1 text-sm">
+      <button onclick="switchTab('home'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100">หน้าแรก</button>
+      <button onclick="switchTab('advertiser'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100">แดชบอร์ดผู้ลงโฆษณา</button>
+      <button onclick="switchTab('pricing'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100">เงื่อนไข & ค่าบริการ</button>
+      <button onclick="switchTab('steps'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100">ขั้นตอน</button>
+      <button onclick="switchTab('contact'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100">ติดต่อเรา</button>
+      <button onclick="switchTab('settings'); toggleMobileMenu()" class="block w-full text-left px-3 py-2.5 rounded-xl hover:bg-slate-100">ตั้งค่า</button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- 1. หน้าแรก -->
+    <section id="tab-home" class="tab-content space-y-6">
+      <div id="promoBanner" class="relative overflow-hidden rounded-3xl banner-blue text-white p-6 md:p-8 shadow-lg">
+        <div class="relative z-10 max-w-2xl">
+          <span id="bannerBadge" class="inline-flex items-center gap-1.5 bg-white/15 text-xs font-semibold px-3 py-1 rounded-full mb-3 border border-white/20">
+            ✅ โปรโมชั่นเปิดเว็บใหม่
+          </span>
+          <h1 id="bannerTitle" class="text-2xl md:text-3xl font-bold mb-2">ลงโฆษณาทุกประเภท ฟรี 30 วัน!</h1>
+          <p id="bannerDesc" class="text-blue-100 text-sm md:text-base mb-5">
+            ศูนย์กลางโปรโมทเกม นิยาย สินค้า บริการ เว็บไซต์ และแอปพลิเคชัน สะดวก รวดเร็ว และเข้าถึงกลุ่มเป้าหมายได้ตรงจุด
+          </p>
+          <div class="flex flex-wrap gap-3">
+            <button id="bannerPrimaryBtn" onclick="goToAdvertiserFlow()" class="bg-white text-blue-700 font-semibold px-5 py-2.5 rounded-xl text-sm hover:bg-blue-50">
+              เริ่มลงโฆษณา
+            </button>
+            <button onclick="switchTab('pricing')" class="bg-white/10 border border-white/25 text-white px-5 py-2.5 rounded-xl text-sm hover:bg-white/20">
+              ดูเงื่อนไขและค่าบริการ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col gap-3">
+        <div id="categoryFilters" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+        <input id="searchInput" type="text" placeholder="ค้นหาชื่อเกม นิยาย สินค้า หรือบริการ..." oninput="renderCampaigns()"
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div id="campaignGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- 2. แดชบอร์ดผู้ลงโฆษณา -->
+    <section id="tab-advertiser" class="tab-content hidden space-y-6">
+      <div id="advNeedLogin" class="max-w-lg mx-auto bg-white rounded-3xl border border-slate-200 p-6 text-center space-y-4 shadow-sm">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">👤</div>
+        <h2 class="text-xl font-bold">เข้าสู่ระบบเพื่อใช้งานแดชบอร์ดผู้ลงโฆษณา</h2>
+        <p class="text-sm text-slate-600">
+          โหมดผู้เยี่ยมชมสามารถเรียกดูโฆษณาและล็อกอินได้ แต่การเปิดแดชบอร์ดผู้ลงโฆษณาต้องล็อกอินและกรอกแบบฟอร์มเปิดสิทธิ์ก่อนครับ
+        </p>
+        <button onclick="openAuthModal()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm">
+          เข้าสู่ระบบ / สมัครสมาชิก
+        </button>
+      </div>
+
+      <div id="advOnboardingFormCard" class="hidden max-w-2xl mx-auto bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div>
+          <span class="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-700 mb-2">
+            ยืนยันตัวตนผู้ลงโฆษณา
+          </span>
+          <h2 class="text-xl font-bold">📝 แบบฟอร์มเปิดระบบแดชบอร์ดผู้ลงโฆษณา</h2>
+          <p class="text-sm text-slate-500">กรอกข้อมูลเพียงครั้งเดียวเพื่อเปิดใช้งานพื้นที่จัดการโฆษณาส่วนตัวของคุณ</p>
+        </div>
+
+        <form id="advOnboardingForm" onsubmit="handleAdvertiserOnboarding(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium mb-1">ชื่อ-นามสกุล / ชื่อบริษัท *</label>
+              <input id="onboardName" required type="text" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" placeholder="เช่น BigRedKrew Studio" />
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1">เบอร์โทร / Line ID *</label>
+              <input id="onboardContact" required type="text" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" placeholder="Line ID หรือเบอร์โทร" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">ประเภทผลงาน/ธุรกิจหลัก *</label>
+            <select id="onboardType" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
+              <option value="เกม">เกม</option>
+              <option value="นิยาย">นิยาย</option>
+              <option value="สินค้า">สินค้า</option>
+              <option value="บริการ">บริการ</option>
+              <option value="เว็บไซต์/แอปพลิเคชัน">เว็บไซต์/แอปพลิเคชัน</option>
+              <option value="อื่นๆ">อื่นๆ</option>
+            </select>
+          </div>
+          <label class="flex items-start gap-2.5 text-sm text-slate-600">
+            <input id="onboardAgree" required type="checkbox" class="mt-1 rounded" />
+            <span>ยอมรับเงื่อนไขการลงโฆษณาและยืนยันว่าข้อมูลเป็นความจริง</span>
+          </label>
+          <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm">
+            เปิดใช้งานแดชบอร์ดผู้ลงโฆษณา
+          </button>
+        </form>
+      </div>
+
+      <div id="advDashboard" class="hidden space-y-6">
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">Advertiser Dashboard</span>
+            <h2 id="advWelcomeTitle" class="text-xl font-bold text-slate-900 mt-1">สวัสดีผู้ลงโฆษณา</h2>
+            <p id="advProfileMeta" class="text-xs text-slate-500"></p>
+          </div>
+          <button onclick="logoutUser()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-50">
+            ออกจากระบบ
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-xs text-slate-500">โฆษณาของฉัน</p>
+            <p id="advStatTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-xs text-slate-500">อนุมัติแล้ว</p>
+            <p id="advStatActive" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-xs text-slate-500">ยอดคลิกรวม</p>
+            <p id="advStatClicks" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="text-lg font-bold mb-1">➕ ส่งคำขอลงโฆษณาใหม่</h3>
+          <p class="text-xs text-slate-500 mb-4">รายการจะถูกส่งเข้าคิวแอดมินเพื่อตรวจสอบและอนุมัติ (ไม่ต้องส่งอีเมล)</p>
+
+          <form id="adForm" onsubmit="handleAdSubmit(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">ประเภทโฆษณา *</label>
+                <select id="adCategory" required onchange="updatePricePreview()" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
+                  <option value="เกม">เกม</option>
+                  <option value="นิยาย">นิยาย</option>
+                  <option value="สินค้า">สินค้า</option>
+                  <option value="บริการ">บริการ</option>
+                  <option value="เว็บไซต์/แอปพลิเคชัน">เว็บไซต์/แอปพลิเคชัน</option>
+                  <option value="อื่นๆ">อื่นๆ</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">หัวข้อโฆษณา *</label>
+                <input id="adTitle" required type="text" oninput="updateEasyDonateNotePreview()" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" placeholder="ชื่อเกม นิยาย หรือสินค้า" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium mb-1">เนื้อหา (ไม่เกิน 300 ตัวอักษร) *</label>
+              <textarea id="adDesc" required maxlength="300" rows="3" oninput="updateCharCount()"
+                class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" placeholder="อธิบายจุดเด่นสั้นๆ"></textarea>
+              <p class="text-xs text-slate-400 text-right mt-1"><span id="charCount">0</span>/300</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium mb-1">ลิงก์เชื่อมโยง (ถ้ามี)</label>
+                <input id="adLink" type="url" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" placeholder="https://..." />
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1">แนบรูปภาพ (JPG/PNG ไม่เกิน 2MB)</label>
+                <input id="adImage" type="file" accept="image/png, image/jpeg" onchange="previewImage(event)"
+                  class="w-full text-sm file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-blue-50 file:text-blue-700" />
+              </div>
+            </div>
+            <img id="imagePreview" class="hidden w-full h-44 object-cover rounded-2xl border border-slate-200" />
+
+            <!-- กล่องชำระเงินผ่าน EasyDonate -->
+            <div class="p-4 rounded-2xl border border-blue-200 bg-blue-50/60 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-sm font-bold text-slate-900">💳 การชำระเงินผ่าน EasyDonate</p>
+                  <p class="text-xs text-slate-600">รองรับ PromptPay / TrueMoney Wallet / โอนธนาคาร</p>
+                </div>
+                <span id="calcPriceBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-600 text-white shrink-0">
+                  ฟรี (โปรโมชั่น)
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <select id="adPackage" onchange="updatePricePreview()" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
+                  <option value="promo">โปรโมชั่นเปิดใหม่ (ฟรี 30 วัน)</option>
+                  <option value="standard">อัตรามาตรฐานตามหมวดหมู่ (30 วัน)</option>
+                  <option value="featured">แพ็กเกจหน้าแรกพิเศษ (400 บาท/30 วัน)</option>
+                </select>
+                <button type="button" onclick="openEasyDonate()"
+                  class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm">
+                  คัดลอกรหัส & เปิด EasyDonate ↗
+                </button>
+              </div>
+
+              <div id="paymentProofFields" class="hidden space-y-2.5 pt-1">
+                <div class="p-3 rounded-xl bg-white border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-blue-700">ข้อความสำหรับวางในโน้ต EasyDonate</p>
+                    <p id="easyDonateNotePreview" class="text-xs text-slate-700 truncate font-mono">
+                      PH-000000 | หัวข้อโฆษณา | email
+                    </p>
+                  </div>
+                  <button type="button" onclick="copyEasyDonateNote()"
+                    class="shrink-0 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+                    📋 คัดลอกโน้ต
+                  </button>
+                </div>
+
+                <input id="paymentRef" type="text" placeholder="เลขอ้างอิง / ชื่อผู้โอน / โน้ต EasyDonate"
+                  class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm bg-white" />
+                <p class="text-[11px] text-slate-500">
+                  * หน้า EasyDonate ไม่รองรับการเติมข้อความข้ามโดเมนอัตโนมัติ ระบบจึงคัดลอกรหัสให้คุณกดวางในโน้ตครับ
+                </p>
+              </div>
+            </div>
+
+            <label class="flex items-start gap-2 text-sm text-slate-600">
+              <input id="adAgree" required type="checkbox" class="mt-1 rounded" />
+              <span>รับประกันว่าเนื้อหาถูกกฎหมาย ไม่ละเมิดลิขสิทธิ์ และยอมรับเงื่อนไขการลงโฆษณา</span>
+            </label>
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm">
+              ส่งคำขอให้แอดมินอนุมัติ
+            </button>
+          </form>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="text-lg font-bold">📋 โฆษณาของฉัน</h3>
+          <div id="advCampaignList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. เงื่อนไขและค่าบริการ -->
+    <section id="tab-pricing" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-xl font-bold mb-4">💰 อัตราค่าบริการ</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50"><p class="text-sm text-slate-500">เกม / นิยาย</p><p class="text-2xl font-bold text-blue-700 mt-1">150 <span class="text-xs font-normal text-slate-500">บาท/30 วัน</span></p></div>
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50"><p class="text-sm text-slate-500">สินค้า / บริการ</p><p class="text-2xl font-bold text-blue-700 mt-1">200 <span class="text-xs font-normal text-slate-500">บาท/30 วัน</span></p></div>
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50"><p class="text-sm text-slate-500">เว็บ / แอป</p><p class="text-2xl font-bold text-blue-700 mt-1">250 <span class="text-xs font-normal text-slate-500">บาท/30 วัน</span></p></div>
+          <div class="p-4 rounded-2xl border border-blue-200 bg-blue-50"><p class="text-sm text-blue-700 font-medium">แพ็กเกจหน้าแรก</p><p class="text-2xl font-bold text-blue-800 mt-1">400 <span class="text-xs font-normal text-blue-600">บาท/30 วัน</span></p></div>
+        </div>
+        <p class="text-sm text-slate-600"><strong>ช่วงโปรโมชั่นเปิดใหม่:</strong> ฟรี 30 วัน | <strong>เงื่อนไขการชำระ:</strong> ชำระล่วงหน้า ไม่มีการคืนเงินยกเว้นทางเว็บไม่สามารถเผยแพร่ได้</p>
+      </div>
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-2 text-sm text-slate-700">
+        <h2 class="text-xl font-bold text-slate-900 mb-2">📜 เงื่อนไขการลงโฆษณา</h2>
+        <p><strong>1. ประเภทที่อนุญาต:</strong> เกม นิยาย สินค้า บริการ เว็บ/แอป ที่ถูกกฎหมาย</p>
+        <p><strong>2. ประเภทที่ห้ามลงเด็ดขาด:</strong> ผิดกฎหมาย ศีลธรรม สิ่งเสพติด การพนัน อาวุธ ลามก รุนแรง ก่อความเกลียดชัง เลือกปฏิบัติ ละเมิดลิขสิทธิ์ ข้อมูลเท็จ หลอกลวง หรือมีไวรัส</p>
+        <p><strong>3. ความรับผิดชอบ:</strong> ผู้ลงโฆษณารับผิดชอบทั้งหมดต่อเนื้อหาที่ส่งมา</p>
+        <p><strong>4. สิทธิ์ผู้ดูแล:</strong> มีสิทธิ์ตรวจสอบ ปฏิเสธ หรือลบโฆษณาได้ทุกเมื่อ และไม่รับประกันผลลัพธ์</p>
+        <p><strong>5. นโยบายข้อมูลส่วนตัว:</strong> ใช้เพื่อการติดต่อเท่านั้น ไม่เปิดเผยให้บุคคลภายนอก</p>
+      </div>
+    </section>
+
+    <!-- 4. ขั้นตอน -->
+    <section id="tab-steps" class="tab-content hidden">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-xl font-bold mb-5">📋 ขั้นตอนการลงโฆษณา</h2>
+        <ol class="space-y-4 text-sm">
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">1</span><span>เข้าสู่ระบบและกรอกแบบฟอร์มเปิดแดชบอร์ดผู้ลงโฆษณา</span></li>
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">2</span><span>กรอกรายละเอียดโฆษณาและเลือกแพ็กเกจ (กรณีเสียค่าบริการให้กดคัดลอกรหัสแล้ววางใน EasyDonate)</span></li>
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">3</span><span>ส่งข้อมูล — ระบบส่งเข้า Admin Dashboard เพื่อรอตรวจสอบ (ไม่ต้องส่งอีเมล)</span></li>
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">4</span><span>ทีมงานตรวจสอบภายใน 1–3 วันทำการ</span></li>
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">5</span><span>เมื่อแอดมินอนุมัติ โฆษณาจะแสดงผลบนหน้าแรกทันที</span></li>
+          <li class="flex gap-3"><span class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">6</span><span>แสดงผล 30 วัน และสามารถต่ออายุได้</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 5. ติดต่อเรา -->
+    <section id="tab-contact" class="tab-content hidden">
+      <div class="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 p-6 text-center space-y-3 shadow-sm">
+        <h2 class="text-xl font-bold">📩 ช่องทางติดต่อเรา</h2>
+        <p class="text-sm text-slate-600">ติดต่อสอบถามรายละเอียดหรือแจ้งปัญหาได้ที่</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <a href="mailto:flying2546@gmail.com" class="inline-block bg-blue-50 text-blue-700 font-semibold px-5 py-3 rounded-xl border border-blue-200">flying2546@gmail.com</a>
+          <button onclick="copyEmail()" class="px-4 py-3 rounded-xl border border-slate-200 text-sm font-medium hover:bg-slate-50">คัดลอกอีเมล</button>
+        </div>
+        <p class="text-xs text-slate-400 pt-2">อัปเดตล่าสุด ณ วันเปิดให้บริการ</p>
+      </div>
+    </section>
+
+    <!-- 6. หน้าการตั้งค่า -->
+    <section id="tab-settings" class="tab-content hidden space-y-6 max-w-2xl mx-auto">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <h2 class="text-xl font-bold">⚙️ การตั้งค่าบัญชีและการใช้งาน</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div>
+            <p class="text-xs text-slate-500">สถานะปัจจุบัน</p>
+            <p id="settingsAccountInfo" class="text-sm font-semibold text-slate-900">ผู้เยี่ยมชม (ยังไม่ได้เข้าสู่ระบบ)</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openAuthModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white">สลับบัญชี</button>
+            <button onclick="logoutUser()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700">ออกจากระบบ</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-900 text-white w-full justify-between">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-amber-300">🔐 โซนแอดมินเฉพาะ</p>
+              <p class="text-[11px] text-slate-300 truncate">flying2546@gmail.com</p>
+            </div>
+            <button onclick="switchTab('admin')" class="shrink-0 px-3 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-semibold hover:bg-slate-100">
+              เข้าแดชบอร์ดแอดมิน
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. แดชบอร์ดแอดมิน -->
+    <section id="tab-admin" class="tab-content hidden space-y-6">
+      <div id="adminAuthGate" class="max-w-md mx-auto bg-white rounded-3xl border border-slate-200 p-6 shadow-sm text-center space-y-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-900 text-white flex items-center justify-center text-xl">🔒</div>
+        <h2 class="text-xl font-bold">Admin Dashboard</h2>
+        <p class="text-sm text-slate-600">จำกัดสิทธิ์เฉพาะ <span class="font-semibold text-blue-700">flying2546@gmail.com</span></p>
+        <button onclick="loginAdminGoogle()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm">
+          เข้าสู่ระบบแอดมินด้วย Google
+        </button>
+        <p id="adminAuthError" class="text-xs text-red-600 hidden"></p>
+      </div>
+
+      <div id="adminPanel" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 text-white rounded-2xl px-4 py-3">
+          <div class="text-xs sm:text-sm">Admin: <strong id="adminCurrentEmail" class="text-emerald-300"></strong></div>
+          <button onclick="switchTab('settings')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25">กลับหน้าตั้งค่า</button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-xs text-slate-500">ทั้งหมด</p><p id="statTotal" class="text-2xl font-bold mt-1">0</p></div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-xs text-slate-500">กำลังแสดง</p><p id="statActive" class="text-2xl font-bold text-emerald-600 mt-1">0</p></div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-xs text-slate-500">รออนุมัติ</p><p id="statPending" class="text-2xl font-bold text-amber-600 mt-1">0</p></div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-xs text-slate-500">ยอดคลิกรวม</p><p id="statClicks" class="text-2xl font-bold text-blue-600 mt-1">0</p></div>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold">📣 แก้ไขการแจ้งเตือนหน้าแรก</h2>
+            <label class="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input id="bannerEnabled" type="checkbox" class="rounded" /><span>แสดง</span>
+            </label>
+          </div>
+          <form onsubmit="saveBannerSettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input id="inputBannerBadge" type="text" required placeholder="ป้ายกำกับ" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+            <input id="inputBannerBtn" type="text" required placeholder="ข้อความปุ่ม" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+            <input id="inputBannerTitle" type="text" required placeholder="หัวข้อแจ้งเตือน" class="sm:col-span-2 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+            <textarea id="inputBannerDesc" rows="2" required placeholder="รายละเอียด" class="sm:col-span-2 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm"></textarea>
+            <select id="inputBannerTheme" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
+              <option value="blue">น้ำเงิน-คราม</option>
+              <option value="gaming">แดง-ดำ</option>
+              <option value="emerald">เขียวมรกต</option>
+            </select>
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm">บันทึกการแจ้งเตือน</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-lg font-bold">💳 ตั้งค่าการชำระเงิน EasyDonate</h2>
+            <p class="text-xs text-slate-500">กำหนดลิงก์สาธารณะ EasyDonate และเปิด/ปิดโหมดโปรโมชั่นฟรี</p>
+          </div>
+          <form onsubmit="savePaymentSettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">ลิงก์หน้ารับชำระ EasyDonate</label>
+              <input id="inputEasyDonateUrl" type="url" required placeholder="https://ezdn.app/balloon56"
+                class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm" />
+            </div>
+            <label class="inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
+              <input id="inputPromoFreeEnabled" type="checkbox" class="rounded" />
+              <span>เปิดให้เลือกแพ็กเกจโปรโมชั่นฟรี 30 วัน</span>
+            </label>
+            <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm">
+              บันทึกการตั้งค่า EasyDonate
+            </button>
+          </form>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="text-lg font-bold">🗂️ คิวอนุมัติและจัดการโฆษณา</h3>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="adminRefSearch" type="text" oninput="renderAdmin()" placeholder="ค้นหารหัส PH-XXXXXX..."
+                class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs" />
+              <div id="adminFilters" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+            </div>
+          </div>
+          <div id="adminList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Auth -->
+  <div id="authModal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold">เข้าสู่ระบบ PromoterHub</h3>
+        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700 text-xl">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">ล็อกอินเพื่อใช้งานบัญชีผู้เยี่ยมชม หรือกรอกแบบฟอร์มเปิดแดชบอร์ดผู้ลงโฆษณา</p>
+      <button onclick="loginWithGoogle()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm">
+        ดำเนินการต่อด้วย Google
+      </button>
+      <form onsubmit="handleEmailAuth(event)" class="space-y-2.5 border-t border-slate-100 pt-3">
+        <input id="authEmail" type="email" required placeholder="อีเมล" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm" />
+        <input id="authPassword" type="password" required minlength="6" placeholder="รหัสผ่าน (อย่างน้อย 6 ตัว)" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm" />
+        <div class="flex gap-2">
+          <button type="submit" data-mode="login" class="flex-1 bg-slate-900 text-white py-2 rounded-xl text-xs font-semibold">เข้าสู่ระบบ</button>
+          <button type="submit" data-mode="signup" class="flex-1 bg-slate-100 text-slate-800 py-2 rounded-xl text-xs font-semibold">สมัครสมาชิก</button>
+        </div>
+      </form>
+      <p id="authModalError" class="text-xs text-red-600 hidden"></p>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="submitSuccessModal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
+      <div class="w-12 h-12 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl">✓</div>
+      <h3 class="text-lg font-bold">ส่งคำขอลงโฆษณาเรียบร้อย!</h3>
+      <p class="text-sm text-slate-600">ส่งเข้าคิวรอแอดมินอนุมัติแล้ว รหัส: <span id="submittedAdId" class="font-mono font-semibold"></span></p>
+      <button onclick="closeSuccessModal()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold">กลับไปดูโฆษณาของฉัน</button>
+    </div>
+  </div>
+
+  <footer class="mt-10 py-6 border-t border-slate-200 text-center text-xs text-slate-500">
+    PromoterHub • ศูนย์กลางรับลงโฆษณาและโปรโมท | อัปเดตล่าสุด ณ วันเปิดให้บริการ
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
