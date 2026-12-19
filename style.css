@@ -1,0 +1,57 @@
+body {
+  font-family: 'Noto Sans Thai', sans-serif;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.nav-btn {
+  color: #475569;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.nav-btn:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.nav-btn.active {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.cat-btn {
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  transition: all 0.15s;
+}
+
+.cat-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+  font-weight: 600;
+}
+
+.banner-blue {
+  background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 55%, #0f172a 100%);
+}
+
+.banner-gaming {
+  background: linear-gradient(135deg, #b91c1c 0%, #450a0a 55%, #09090b 100%);
+}
+
+.banner-emerald {
+  background: linear-gradient(135deg, #047857 0%, #0f766e 55%, #0f172a 100%);
+}
