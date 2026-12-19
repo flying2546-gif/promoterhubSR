@@ -1,15 +1,32 @@
-* { font-family: 'Prompt', sans-serif; }
+* {
+  font-family: 'Prompt', sans-serif;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
 
 .nav-btn {
-  padding: 0.45rem 0.9rem;
+  padding: 0.45rem 0.85rem;
   border-radius: 0.75rem;
   font-size: 0.85rem;
   font-weight: 500;
-  color: #cbd5e1;
-  transition: all 0.2s;
+  color: #475569;
+  transition: all 0.2s ease;
+  white-space: nowrap;
 }
-.nav-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
-.nav-btn.active { color: #38bdf8; background: rgba(56,189,248,0.14); font-weight: 600; }
+
+.nav-btn:hover {
+  color: #0f172a;
+  background: #f1f5f9;
+}
+
+.nav-btn.active {
+  color: #1d4ed8;
+  background: #eff6ff;
+  font-weight: 600;
+}
 
 .cat-btn {
   padding: 0.35rem 0.85rem;
@@ -17,21 +34,45 @@
   font-size: 0.78rem;
   font-weight: 500;
   border: 1px solid #e2e8f0;
-  background: #fff;
+  background: #ffffff;
   color: #475569;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
+  cursor: pointer;
 }
-.cat-btn:hover { border-color: #38bdf8; color: #0284c7; }
-.cat-btn.active { background: #2563eb; border-color: #2563eb; color: #fff; }
 
-.banner-blue { background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 60%, #0ea5e9 100%); }
-.banner-gaming { background: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 60%, #ec4899 100%); }
-.banner-emerald { background: linear-gradient(135deg, #064e3b 0%, #059669 60%, #10b981 100%); }
+.cat-btn:hover {
+  border-color: #3b82f6;
+  color: #1d4ed8;
+}
+
+.cat-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.banner-blue {
+  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 60%, #0ea5e9 100%);
+}
+
+.banner-gaming {
+  background: linear-gradient(135deg, #0a0a0a 0%, #7f1d1d 55%, #dc2626 100%);
+}
+
+.banner-emerald {
+  background: linear-gradient(135deg, #064e3b 0%, #059669 65%, #10b981 100%);
+}
+
+.group-card.active {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
 
 .pkg-card {
   transition: all 0.2s ease;
   cursor: pointer;
 }
+
 .pkg-card.selected {
   border-color: #2563eb !important;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
